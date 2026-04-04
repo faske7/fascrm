@@ -4,6 +4,8 @@ import { useEffect, useMemo, useState } from "react";
 
 import { apiFetch, type Service } from "@/lib/api";
 
+import { useSearchParams } from "next/navigation";
+
 function parseDateTimeLocal(value: string) {
   const d = new Date(value);
   if (Number.isNaN(d.getTime())) throw new Error("invalid datetime");
@@ -11,9 +13,15 @@ function parseDateTimeLocal(value: string) {
 }
 
 export default function EmbedPage() {
-  const [org, setOrg] = useState<string | null>(null);
+  const searchParams = useSearchParams();
+
+  const org = (searchParams.get("org") || "").trim() || null;
+
+  const serviceParam = (searchParams.get("service") || "").trim();
+  const initialServiceId = serviceParam ? Number.parseInt(serviceParam, 10) : null;
+
   const [services, setServices] = useState<Service[]>([]);
-  const [serviceId, setServiceId] = useState<number | null>(null);
+  const [serviceId, setServiceId] = useState<number | null>(initialServiceId);
   const [clientName, setClientName] = useState("");
   const [clientPhone, setClientPhone] = useState("");
   const [clientEmail, setClientEmail] = useState("");
@@ -25,19 +33,10 @@ export default function EmbedPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const orgSlug = (params.get("org") || "").trim();
-    const serviceRaw = (params.get("service") || "").trim();
-    setOrg(orgSlug || null);
-    const service = serviceRaw ? Number.parseInt(serviceRaw, 10) : null;
-    setServiceId(Number.isFinite(service ?? NaN) ? service : null);
-  }, []);
-
-  useEffect(() => {
     if (!org) return;
     setStatus("loading");
     setError(null);
-    apiFetch<Service[]>("/api/services/", { org })
+    apiFetch<Service[]>("/api/public/services/", { org })
       .then((list) => {
         setServices(list);
         if (!serviceId && list[0]?.id) setServiceId(list[0].id);
@@ -80,7 +79,7 @@ export default function EmbedPage() {
     setStatus("loading");
     try {
       const startsAtIso = parseDateTimeLocal(startsAt).toISOString();
-      await apiFetch("/api/bookings/", {
+      await apiFetch("/api/public/bookings/", {
         method: "POST",
         org,
         json: {
@@ -241,4 +240,3 @@ export default function EmbedPage() {
     </div>
   );
 }
-

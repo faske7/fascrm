@@ -3,6 +3,8 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
+import { logoutAction } from "@/app/auth/login/actions";
+
 const navItems: Array<{ href: string; label: string }> = [
   { href: "/dashboard", label: "Дашборд" },
   { href: "/dashboard/bookings", label: "Бронирования" },
@@ -12,8 +14,10 @@ const navItems: Array<{ href: string; label: string }> = [
 ];
 
 export default async function AppLayout({ children }: { children: ReactNode }) {
-  const org = (await cookies()).get("org")?.value;
-  if (!org) redirect("/auth/login");
+  const cookieStore = await cookies();
+  const org = cookieStore.get("org")?.value;
+  const refresh = cookieStore.get("refresh")?.value;
+  if (!org || !refresh) redirect("/auth/login");
 
   return (
     <div className="flex flex-1 min-h-full">
@@ -62,6 +66,14 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             >
               + Услуга
             </Link>
+            <form action={logoutAction}>
+              <button
+                type="submit"
+                className="inline-flex h-9 items-center rounded-md border border-black/[.08] px-3 text-sm font-medium hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-white/[.06]"
+              >
+                Выйти
+              </button>
+            </form>
           </div>
         </header>
 
